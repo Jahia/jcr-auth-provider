@@ -69,6 +69,15 @@ import java.util.*;
  */
 @Component(service = Mapper.class, immediate = true)
 public class JCROAuthProviderMapperImpl implements Mapper {
+    /**
+     * The name of this mapper, which its configuration sets as {@code mapperServiceName}.
+     */
+    public static final String MAPPER_SERVICE_NAME = "jcrOAuthProvider";
+    /**
+     * The field that receives the groups the identity provider sends. {@link GroupSyncProcessor} reads it, and the
+     * mapper never writes it on the user.
+     */
+    public static final String GROUPS_FIELD = "ssoGroups";
     private static final Logger logger = LoggerFactory.getLogger(JCROAuthProviderMapperImpl.class);
     private static final String CREATE_USER_AT_SITE_LEVEL = "createUserAtSiteLevel";
     private static final String USER_CREATION_MODE_SITE = "true";
@@ -110,6 +119,9 @@ public class JCROAuthProviderMapperImpl implements Mapper {
                 mappedPropertyInfo = new MappedPropertyInfo(mapping, "string", null, mandatory);
             }
             newProperties.add(mappedPropertyInfo);
+        }
+        if (newProperties.stream().noneMatch(p -> GROUPS_FIELD.equals(p.getName()))) {
+            newProperties.add(new MappedPropertyInfo(GROUPS_FIELD, "string", null, false));
         }
         this.properties = newProperties;
     }
@@ -188,9 +200,10 @@ public class JCROAuthProviderMapperImpl implements Mapper {
         session.save();
     }
 
-    private void updateUserProperties(JCRUserNode userNode, Map<String, MappedProperty> mapperResult) throws RepositoryException {
+    void updateUserProperties(JCRUserNode userNode, Map<String, MappedProperty> mapperResult) throws RepositoryException {
         for (Map.Entry<String, MappedProperty> entry : mapperResult.entrySet()) {
-            if (!entry.getKey().equals(JahiaAuthConstants.SITE_KEY) && !entry.getKey().equals(JahiaAuthConstants.SSO_LOGIN)) {
+            if (!entry.getKey().equals(JahiaAuthConstants.SITE_KEY) && !entry.getKey().equals(JahiaAuthConstants.SSO_LOGIN)
+                    && !entry.getKey().equals(GROUPS_FIELD)) {
                 MappedProperty property = entry.getValue();
                 if (property.getInfo().getValueType().equals("date")) {
                     DateTimeFormatter dtf = DateTimeFormat.forPattern(property.getInfo().getFormat());
