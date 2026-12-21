@@ -7,6 +7,7 @@
 
     function JCROAuthController($routeParams, settingsService, helperService, i18nService) {
         var vm = this;
+        var GROUPS_FIELD = 'ssoGroups';
 
         // Variables
         vm.enabled = false;
@@ -14,6 +15,7 @@
         vm.connectorProperties = [{name: 'other', valueType: 'string'}];
         vm.mapperProperties = [];
         vm.mapping = [];
+        vm.groupMapping = [];
         vm.selectedPropertyFromConnector = '';
         vm.selectedPropertyFromMapper = '';
         vm.expandedCard = false;
@@ -22,6 +24,9 @@
         vm.saveMapperSettings = saveMapperSettings;
         vm.addMapping = addMapping;
         vm.removeMapping = removeMapping;
+        vm.isGroupsMapped = isGroupsMapped;
+        vm.addGroupMappingRow = addGroupMappingRow;
+        vm.removeGroupMappingRow = removeGroupMappingRow;
         vm.getConnectorI18n = getConnectorI18n;
         vm.getMapperI18n = getMapperI18n;
         vm.toggleCard = toggleCard;
@@ -55,12 +60,20 @@
                 return false;
             }
 
+            if (isGroupsMapped() && !vm.groupMapping.every(_isCompleteGroupMappingRow)) {
+                helperService.errorToast(i18nService.message('joant_jcrOAuthView.message.error.incompleteGroupMapping'));
+                return false;
+            }
+
             settingsService.setMapperMapping({
                 connectorServiceName: $routeParams.connectorServiceName,
                 mapperServiceName: 'jcrOAuthProvider',
                 properties: {
                     enabled: vm.enabled,
-                    createUserAtSiteLevel: vm.createUserAtSiteLevel
+                    createUserAtSiteLevel: vm.createUserAtSiteLevel,
+                    groupMapping: angular.toJson(vm.groupMapping.filter(_isCompleteGroupMappingRow).map(function(row) {
+                        return {value: row.value.trim(), group: row.group.trim(), scope: row.scope};
+                    }))
                 },
                 mapping: vm.mapping
             }).success(function() {
@@ -82,6 +95,18 @@
 
         function removeMapping(index) {
             vm.mapping.splice(index, 1);
+        }
+
+        function isGroupsMapped() {
+            return !_isNotMapped(GROUPS_FIELD, 'mapper');
+        }
+
+        function addGroupMappingRow() {
+            vm.groupMapping.push({value: '', group: '', scope: 'site'});
+        }
+
+        function removeGroupMappingRow(index) {
+            vm.groupMapping.splice(index, 1);
         }
 
         function getConnectorI18n(value) {
@@ -111,12 +136,13 @@
             settingsService.getMapperMapping({
                 connectorServiceName: $routeParams.connectorServiceName,
                 mapperServiceName: 'jcrOAuthProvider',
-                properties: {'createUserAtSiteLevel': 'false'}
+                properties: {'createUserAtSiteLevel': 'false', 'groupMapping': ''}
             }).success(function (data) {
                 if (!angular.equals(data, {})) {
                     vm.enabled = data.enabled;
                     vm.createUserAtSiteLevel = data.createUserAtSiteLevel || 'false';
                     vm.mapping = data.mapping;
+                    vm.groupMapping = _parseGroupMapping(data.groupMapping);
                 }
             }).error(function(data) {
                 helperService.errorToast(i18nService.message('joant_jcrOAuthView.message.label') + ' ' + data.error);
@@ -137,6 +163,22 @@
             }).error(function(data) {
                 helperService.errorToast(i18nService.message('joant_jcrOAuthView.message.label') + ' ' + data.error);
             });
+        }
+
+        function _parseGroupMapping(json) {
+            if (!json) {
+                return [];
+            }
+            try {
+                var rows = angular.fromJson(json);
+                return angular.isArray(rows) ? rows : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function _isCompleteGroupMappingRow(row) {
+            return !!(row.value && row.value.trim() && row.group && row.group.trim());
         }
 
         function _isNotMapped(field, key) {

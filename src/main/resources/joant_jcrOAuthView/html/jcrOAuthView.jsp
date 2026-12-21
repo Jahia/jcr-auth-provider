@@ -131,6 +131,49 @@
             </div>
         </section>
 
+        <section ng-show="jcrOAuthProvider.isGroupsMapped()" data-sel-role="groupMapping">
+            <hr />
+            <div class="md-title" message-key="joant_jcrOAuthView.label.groupMapping"></div>
+            <div class="md-subhead joa-description">
+                <span message-key="joant_jcrOAuthView.message.groupMappingDescription"></span>
+            </div>
+            <div layout="row" ng-repeat="row in jcrOAuthProvider.groupMapping track by $index" layout-align="start center">
+                <md-input-container flex="40">
+                    <label message-key="joant_jcrOAuthView.label.identityProviderValue"></label>
+                    <input ng-model="row.value" data-sel-role="groupMappingValue"/>
+                </md-input-container>
+                <md-input-container flex="30">
+                    <label message-key="joant_jcrOAuthView.label.jahiaGroup"></label>
+                    <input ng-model="row.group" data-sel-role="groupMappingGroup"/>
+                </md-input-container>
+                <md-input-container flex="20">
+                    <md-select ng-model="row.scope" aria-label="scope" data-sel-role="groupMappingScope">
+                        <md-option value="site">
+                            <span message-key="joant_jcrOAuthView.label.groupScope.site"></span>
+                        </md-option>
+                        <md-option value="server">
+                            <span message-key="joant_jcrOAuthView.label.groupScope.server"></span>
+                        </md-option>
+                    </md-select>
+                </md-input-container>
+                <div flex="10" layout="row" layout-align="end center">
+                    <md-button class="md-icon-button"
+                               ng-class="{ 'md-warn': hover }"
+                               ng-mouseenter="hover = true"
+                               ng-mouseleave="hover = false"
+                               ng-click="jcrOAuthProvider.removeGroupMappingRow($index)">
+                        <md-tooltip md-direction="left">
+                            <span message-key="joant_jcrOAuthView.tooltip.removeGroupMappingRow"></span>
+                        </md-tooltip>
+                        <md-icon>remove_circle_outline</md-icon>
+                    </md-button>
+                </div>
+            </div>
+            <md-button class="md-primary" message-key="joant_jcrOAuthView.label.addRow" data-sel-role="addGroupMappingRow"
+                       ng-click="jcrOAuthProvider.addGroupMappingRow()">
+            </md-button>
+        </section>
+
         <md-card-actions layout="row" layout-align="end center">
             <md-button class="md-accent" message-key="joant_jcrOAuthView.label.save" data-sel-role="saveMappings"
                        ng-click="jcrOAuthProvider.saveMapperSettings()">

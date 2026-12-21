@@ -32,6 +32,21 @@ Once you have downloaded Jahia Authentication and at least one connector:
 * Publish your site
 * Your users can now connect using open authentication
 
+### SYNC GROUP MEMBERSHIPS
+At each SAML or OpenID Connect login, the JCR Auth Provider can update the Jahia group memberships of the user. The memberships follow the groups that the identity provider sends.
+
+To set it up:
+* In the mapping of the JCR Auth Provider, map the attribute that carries the groups to the field `Groups`
+* In the table `Group mapping`, click `Add a row` for each value of that attribute that you want to map
+* In each row, type the value that the identity provider sends and the name of the Jahia group, then select `Site group` or `Server group`
+* Save the mapping
+
+At each login, the user joins each group of the table whose value the identity provider sends, and leaves the other groups of the table. A membership in a group that no row names does not change. A value must match the value of the row exactly, with the same case.
+
+If a login carries no groups attribute, no membership changes and the log shows a warning. Microsoft Entra ID leaves out the groups of a user who is a member of too many groups. If a row names a group that does not exist, Jahia skips the row and the log shows a warning. If Jahia cannot save the memberships, the login fails.
+
+**Security:** a user who can configure the SSO connector of a site (permission `canSetupJahiaAuth`) can map a value to any server group, `administrators` included. This user can give the rights of a server group to any user who signs in through the connector.
+
 
 ## Open-Source
 
